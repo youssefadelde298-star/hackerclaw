@@ -56,7 +56,13 @@ import {
 import { ConfirmFindingTool } from '../tools/finding.js';
 import { HTTPTool } from '../tools/http.js';
 import { type MCPSession, discoverMCPTools } from '../tools/mcp.js';
-import { BROWSER_MCP_NAMES, sessionMcpServers } from '../tools/mcpServers.js';
+import {
+  BROWSER_MCP_HANDSHAKE_TIMEOUT_MS,
+  BROWSER_MCP_NAMES,
+  browserMcpFailureHint,
+  isBrowserMcpName,
+  sessionMcpServers,
+} from '../tools/mcpServers.js';
 import { ReadPayloadsTool } from '../tools/payloads.js';
 import { CommandPluginTool } from '../tools/plugin.js';
 import { Registry as ToolRegistry } from '../tools/registry.js';
@@ -475,7 +481,14 @@ async function main(): Promise<number> {
   // tool discovery, which can include network I/O (e.g. `npx -y ...`
   // fetching a package on first run) — running them serially multiplied
   // startup time linearly by the number of MCP servers.
-  const mcpResults = await Promise.allSettled(sessionServers.map((s) => discoverMCPTools(s)));
+  const mcpResults = await Promise.allSettled(
+    sessionServers.map((s) =>
+      discoverMCPTools(
+        s,
+        isBrowserMcpName(s.name) ? { handshakeTimeoutMs: BROWSER_MCP_HANDSHAKE_TIMEOUT_MS } : {},
+      ),
+    ),
+  );
   const mcpSessions: MCPSession[] = [];
   mcpResults.forEach((res, i) => {
     const s = sessionServers[i];
@@ -486,6 +499,9 @@ async function main(): Promise<number> {
     } else {
       const err = res.reason instanceof Error ? res.reason.message : String(res.reason);
       process.stderr.write(`mcp ${s.name}: ${err}\n`);
+      if (isBrowserMcpName(s.name)) {
+        process.stderr.write(`${browserMcpFailureHint(logger.logFilePath())}\n`);
+      }
     }
   });
 

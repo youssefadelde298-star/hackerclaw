@@ -66,7 +66,7 @@ export class BrowserCaptureStatusTool extends BaseCaptureTool {
     return `${TOOL_PREFIX}status`;
   }
   description(): string {
-    return 'Show counts and last-activity time for traffic captured by the HackerClaw Chrome extension. Call this first to confirm the extension is connected and forwarding before relying on the other browser_capture_* tools.';
+    return 'PASSIVE proxy-capture inspector: counts of HTTP traffic forwarded from Burp or the HackerClaw capture extension. It does NOT open pages, click, type, or control a browser, and visiting a URL does not make it work on its own. To actually DRIVE a browser (navigate / click / fill / read a rendered page) use the `mcp_browser_browser` tool when it is available — do NOT call this tool, or ask the user to install an extension, in response to "use the browser". Only use browser_capture_* to inspect traffic that has already been proxied.';
   }
   schema(): Record<string, unknown> {
     return { type: 'object', properties: {} };

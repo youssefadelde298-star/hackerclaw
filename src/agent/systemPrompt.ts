@@ -316,6 +316,13 @@ export interface BuildOptions {
    * surviving compaction; the full facts arrive via per-turn relevance recall.
    */
   curatedMemory?: string;
+  /**
+   * True when the Browser MCP server is live this session (the agent was
+   * launched with --browser and the `mcp_browser_browser` tool is registered).
+   * Adds routing guidance so "use the browser" drives Chrome via that tool
+   * instead of silently falling back to the passive capture + http path.
+   */
+  browserActive?: boolean;
 }
 
 export function buildSystemPrompt(opts: BuildOptions): string {
@@ -332,6 +339,16 @@ export function buildSystemPrompt(opts: BuildOptions): string {
       '- The user has authorized specialized scanners (ffuf, nuclei, sqlmap, gobuster, subfinder, httpx, wfuzz, masscan). You may invoke them when the workload fits — bulk wordlist sweeps, CVE template scans, mass subdomain enumeration — and only when they are locally installed.\n' +
       '- Always prefer the curl + bash approach when the work is small (≤ a few hundred requests, a single endpoint, a targeted bypass). Scanners are for breadth, not for replacing thoughtful one-off probes.\n' +
       '- When a scanner is the right call, run it with concise output (e.g. ffuf with `-mc 200,403` + JSON output, nuclei with a focused `-t` and `-s critical,high`). Each scanner invocation still triggers the permission prompt.\n';
+  }
+
+  if (opts.browserActive) {
+    sb +=
+      '\n# Browser control (Browser MCP active)\n' +
+      "- You have a LIVE browser tool, `mcp_browser_browser`, that drives the user's real Chrome tab like a human: navigating, clicking, typing, and reading the rendered DOM. It is distinct from `browser_capture_status`, which only reports passively-captured traffic and never drives anything.\n" +
+      '- When the user says "use the browser", "test in the browser", or asks for clicks/navigation, DRIVE the page with `mcp_browser_browser`. NEVER call `browser_capture_status` or any `browser_capture_*` tool for this and NEVER tell the user to install an extension or visit the URL themselves — those are passive proxy-capture tools, not browser control. Do not substitute the `http` tool for it — `http` cannot run client-side JS, follow in-page flows, or click.\n' +
+      '- Pass command lines in the tool\'s `commands` field, one per line. Typical loop: `goto <url>` to open the page, `snapshot -i` to list interactive elements with refs, then act with `click <ref>`, `fill <ref> "<text>"`, `press <key>`, `select`, etc. Re-run `snapshot` after any navigation — refs from an older page are stale. Read full text with `get text --max all`.\n' +
+      '- The tool needs the Browser MCP Chrome extension connected to a tab. If a call errors that the browser is not connected (or it hangs with no page), STOP and tell the user to click Connect in the extension on the target tab — do not silently fall back to `http` and claim you tested in the browser.\n' +
+      '- `http`/curl are still the right tool for raw request crafting, header tampering, and payloads that do not need a real browser. Use the browser when the point is the rendered page or a human-like interaction; use `http` when the point is the exact bytes on the wire.\n';
   }
 
   if (opts.thinkingEnabled) {

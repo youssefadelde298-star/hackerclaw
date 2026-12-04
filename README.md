@@ -121,6 +121,37 @@ still requires the team's authorized lab, hardware, and evidence; blank template
 
 
 
+## Browser MCP (drive Chrome from the agent)
+
+HackerClaw can control your Chrome through [Browser MCP](https://browsermcp.io) (`@browsermcp/mcp`, pinned to a
+tested version in `src/tools/mcpServers.ts`). It is **opt-in per session** and never saved to config.
+
+1. Install the **Browser MCP** Chrome extension and pin it.
+2. Start HackerClaw with the flag:
+
+   ```bash
+   hackerclaw --browser            # or: npm run dev -- --browser
+   ```
+
+3. Open a normal tab (not `chrome://`), click the extension and press **Connect**.
+4. Ask the agent to use the browser, e.g. *"open http://localhost:3000 and take a snapshot"*. Every call goes
+   through the permission prompt, which shows the exact browser commands (`goto …`, `snapshot -i`, …) before they run.
+
+The first run downloads the package (~25 s); HackerClaw allows the browser server up to 60 s to start.
+Proxy, npm and CA-certificate variables (`HTTPS_PROXY`, `NO_PROXY`, `npm_config_*`, `NODE_EXTRA_CA_CERTS`,
+`SSL_CERT_FILE`, `NODE_OPTIONS`) are forwarded to it; other variables, including API keys, are not.
+
+| Symptom | Likely cause / fix |
+| --- | --- |
+| Extension says *"Waiting for the Browser MCP server"* | HackerClaw wasn't started with `--browser`, or the server failed — check the `mcp browser:` line on startup |
+| `mcp browser: … Request timed out` | First-run download blocked or slow: check network/proxy, or pre-install with `npm i -g @browsermcp/mcp` |
+| Connected, but commands fail | Another app (Claude Desktop, Cursor) runs an older Browser MCP on the extension's port — close or update it |
+| You use `HTTPS_PROXY` for Burp chaining | The first-run download also goes via Burp; Node must trust Burp's CA (`NODE_EXTRA_CA_CERTS`) or download once without the proxy |
+
+Do not list Browser MCP under `mcp_servers` in `~/.hackerclaw/config.json` — entries named `browser`,
+`browser-mcp` or `browsermcp` are ignored on purpose; use `--browser` instead.
+
+
 ## Burp Suite integration
 
 hackerclaw connects to Burp two independent ways — run both at once by giving each instance its own bridge port.

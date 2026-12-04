@@ -945,6 +945,70 @@ describe('Agent.run', () => {
     );
   });
 
+  it('does NOT block an MCP tool under a restrictive skill (user-enabled capability)', async () => {
+    // A restrictive skill (allows only `echo`) must not disable Browser MCP:
+    // mcp_* tools are session capabilities, still permission-gated per call.
+    class McpBrowserTool implements Tool {
+      name(): string {
+        return 'mcp_browser_browser';
+      }
+      description(): string {
+        return 'MCP browser';
+      }
+      schema(): Record<string, unknown> {
+        return { type: 'object', properties: { commands: { type: 'string' } } };
+      }
+      requiresPermission(): boolean {
+        return true;
+      }
+      async run(args: Record<string, unknown>): Promise<string> {
+        return `browsed: ${String(args.commands ?? '')}`;
+      }
+    }
+    const { agent, events, sink } = makeAgentWithSkill(
+      [
+        {
+          message: {
+            role: 'assistant',
+            content: '',
+            toolCalls: [
+              {
+                id: 'call_1',
+                type: 'function',
+                function: { name: 'load_skill', arguments: JSON.stringify({ name: 'narrow' }) },
+              },
+            ],
+          },
+          finishReason: 'tool_calls',
+        },
+        {
+          message: {
+            role: 'assistant',
+            content: '',
+            toolCalls: [
+              {
+                id: 'call_2',
+                type: 'function',
+                function: {
+                  name: 'mcp_browser_browser',
+                  arguments: JSON.stringify({ commands: 'goto http://x.test' }),
+                },
+              },
+            ],
+          },
+          finishReason: 'tool_calls',
+        },
+        { message: { role: 'assistant', content: 'done' }, finishReason: 'stop' },
+      ],
+      ['echo'], // narrow allows ONLY echo — would block a normal capability tool
+    );
+    (agent as unknown as { tools: ToolRegistry }).tools.register(new McpBrowserTool());
+    await agent.run('go', new AbortController().signal, sink);
+    const r = events.find((e) => e.type === 'tool-result' && e.name === 'mcp_browser_browser');
+    expect(r && r.type === 'tool-result' ? r.err : 'MISSING').toBe('');
+    expect(r && r.type === 'tool-result' ? r.result : '').toContain('browsed:');
+  });
+
   it("allows a capability tool listed in the active skill's allowed-tools", async () => {
     const { agent, events, sink } = makeAgentWithSkill(
       [

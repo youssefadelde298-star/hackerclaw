@@ -180,4 +180,21 @@ describe('buildSystemPrompt', () => {
       expect(p, `creative-hunter marker ${want} missing`).toContain(want);
     }
   });
+
+  it('omits browser-control guidance by default', () => {
+    const p = buildSystemPrompt({ skills: new Registry(), thinkingEnabled: false, target: null });
+    expect(p).not.toContain('Browser control (Browser MCP active)');
+  });
+
+  it('injects browser-control guidance when browserActive is set', () => {
+    const p = buildSystemPrompt({
+      skills: new Registry(),
+      thinkingEnabled: false,
+      target: null,
+      browserActive: true,
+    });
+    expect(p).toContain('Browser control (Browser MCP active)');
+    expect(p).toContain('mcp_browser_browser');
+    expect(p).toContain('do not silently fall back to `http`');
+  });
 });
