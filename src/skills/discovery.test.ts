@@ -28,4 +28,3 @@ describe('skillSearchDirs', () => {
     expect(dirs.slice(-2)).toEqual([resolve('/a'), resolve('/b')]);
   });
 });
-
