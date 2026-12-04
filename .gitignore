@@ -37,3 +37,7 @@ _*.mjs
 
 # build output (do not commit compiled bundles)
 /dist/
+
+# local scratch (safe to remove)
+_to_delete/
+out.html

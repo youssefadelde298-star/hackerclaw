@@ -1,0 +1,5 @@
+{
+  "mcp_servers": [
+    { "name": "browsermcp", "command": "cmd", "args": ["/c", "npx", "@browsermcp/mcp@latest"] }
+  ]
+}

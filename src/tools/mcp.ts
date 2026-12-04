@@ -20,6 +20,11 @@ const MCP_RESULT_CHAR_CAP = 128 * 1024;
 // tab) can't hang a tool call indefinitely if that default is ever overridden.
 const MCP_CALL_TIMEOUT_MS = 120_000;
 
+export interface MCPOpenOptions {
+  /** Override the initialize-handshake deadline (default 15s). */
+  handshakeTimeoutMs?: number;
+}
+
 export class MCPSession {
   readonly serverName: string;
   private readonly client: MCPClient;
@@ -32,7 +37,7 @@ export class MCPSession {
     this.transport = transport;
   }
 
-  static async open(server: MCPServerConfig): Promise<MCPSession> {
+  static async open(server: MCPServerConfig, opts: MCPOpenOptions = {}): Promise<MCPSession> {
     if (!server.command) throw new Error(`mcp server ${server.name} has no command`);
     // `stderr: 'pipe'` so we can capture the child's stderr ourselves
     // instead of letting it inherit and clutter the user's terminal.
@@ -53,7 +58,7 @@ export class MCPSession {
       } catch {
         /* ignore */
       }
-    }, HANDSHAKE_TIMEOUT_MS);
+    }, opts.handshakeTimeoutMs ?? HANDSHAKE_TIMEOUT_MS);
     try {
       await client.connect(transport);
     } finally {
@@ -256,8 +261,9 @@ function isRecord(v: unknown): v is Record<string, unknown> {
  */
 export async function discoverMCPTools(
   server: MCPServerConfig,
+  opts: MCPOpenOptions = {},
 ): Promise<{ session: MCPSession; tools: MCPTool[] }> {
-  const session = await MCPSession.open(server);
+  const session = await MCPSession.open(server, opts);
   try {
     const remote = await session.listTools();
     const tools: MCPTool[] = [];

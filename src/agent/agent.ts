@@ -210,6 +210,7 @@ export class Agent {
       memory: this.memory,
       engagement: this.engagement,
       curatedMemory: this.memoryStore?.index() ?? '',
+      browserActive: this.browserActive(),
     });
     this.history = [{ role: 'system', content: this.sysPrompt }];
   }
@@ -486,6 +487,12 @@ export class Agent {
    *      read_payloads, read_skill_file, coverage, ask,
    *      file_read, glob, grep, web_fetch, web_search). These are
    *      workflow / observational and shouldn't be skill-gated.
+   *   2b. MCP tool (name starts with `mcp_`) → always allowed. These are
+   *      session capabilities the user explicitly enabled (e.g. Browser
+   *      MCP via --browser); skill authors can't know their dynamic names,
+   *      so gating them means loading ANY skill silently disables the
+   *      browser. They stay permission-gated, so the user still approves
+   *      each call.
    *   3. Any active skill OMITS allowed-tools → no restriction. By
    *      convention, an empty allowed-tools means "inherit all tools",
    *      so an unrestricted active skill leaves the agent unrestricted.
@@ -501,6 +508,7 @@ export class Agent {
     const t = this.tools.get(toolName);
     if (!t) return { ok: true }; // unknown tool — let downstream fail with a clearer error
     if (!t.requiresPermission()) return { ok: true }; // workflow primitive
+    if (toolName.startsWith('mcp_')) return { ok: true }; // user-enabled MCP capability (e.g. --browser)
     const activeSkills = [...this.activeSkills]
       .map((n) => this.skills.get(n))
       .filter((s): s is NonNullable<typeof s> => s !== undefined);
@@ -1192,7 +1200,13 @@ export class Agent {
       memory: this.memory,
       engagement: this.engagement,
       curatedMemory: this.memoryStore?.index() ?? '',
+      browserActive: this.browserActive(),
     });
+  }
+
+  /** True when a Browser MCP tool (mcp_browser_*) is registered this session. */
+  private browserActive(): boolean {
+    return this.tools.names().some((n) => n.startsWith('mcp_browser_'));
   }
 
   private async save(): Promise<void> {

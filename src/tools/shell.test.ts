@@ -287,10 +287,21 @@ describe('Windows shell invocation (issue #11)', () => {
   it('spawns PowerShell -Command on Windows instead of /bin/sh', () => {
     const inv = withPlatform('win32', () => shellInvocation('/bin/sh', 'echo hi'));
     expect(inv.cmd).toBe('powershell.exe');
-    expect(inv.argv).toEqual(['-NoProfile', '-NonInteractive', '-Command', 'echo hi']);
+    expect(inv.argv.slice(0, 3)).toEqual(['-NoProfile', '-NonInteractive', '-Command']);
+    // The command is prefixed with alias cleanup so `curl` hits curl.exe, then the real command.
+    expect(inv.argv[3]).toContain('Remove-Item Alias:curl');
+    expect(inv.argv[3]).toContain('echo hi');
     // The /bin/sh path that triggered uv_spawn ENOENT must not be the target.
     expect(inv.cmd).not.toBe('/bin/sh');
     expect(inv.argv).not.toContain('-c');
+  });
+
+  it('strips the curl/wget/cat PowerShell aliases on Windows so curl.exe is used', () => {
+    const inv = withPlatform('win32', () =>
+      shellInvocation('/bin/sh', 'curl -s -o /dev/null -w "%{http_code}" http://x.test'),
+    );
+    expect(inv.argv[3]).toMatch(/^Remove-Item Alias:curl, Alias:wget, Alias:cat/);
+    expect(inv.argv[3]).toContain('curl -s -o /dev/null');
   });
 
   it('routes BashTool through PowerShell on Windows too (no /bin/bash)', () => {

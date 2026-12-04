@@ -92,7 +92,20 @@ export const GROQ_MODELS = [
 
 export const OPENROUTER_DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
 export const OPENROUTER_DEFAULT_MODEL = 'openrouter/auto';
-export const OPENROUTER_RECOMMENDED_MODELS = ['openrouter/auto'];
+// Curated agentic-capable models surfaced at the top of the /provider picker
+// so they can be chosen by name (just add the API key) instead of typing a
+// long --model flag. `openrouter/auto` stays first as the safe default.
+// NOTE: :free tiers are rate-limited and can be unreliable for long tool-call
+// chains; the paid IDs are the same models without the free-tier caps.
+export const OPENROUTER_RECOMMENDED_MODELS = [
+  'openrouter/auto',
+  'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'nvidia/nemotron-3-ultra-550b-a55b',
+  'qwen/qwen3-coder:free',
+  'qwen/qwen3-coder',
+  'anthropic/claude-3.7-sonnet',
+  'deepseek/deepseek-chat',
+];
 
 export const DEEPSEEK_DEFAULT_BASE_URL = 'https://api.deepseek.com';
 export const DEEPSEEK_DEFAULT_MODEL = 'deepseek-v4-flash';

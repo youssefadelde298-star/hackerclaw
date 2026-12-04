@@ -146,9 +146,13 @@ function preferGeminiRecommended(models: string[]): string[] {
 }
 
 function preferOpenRouterModels(models: string[]): string[] {
+  // Only inject `openrouter/auto` (always valid); the rest of the recommended
+  // list is for ORDERING — a model surfaces to the top only if the account's
+  // /models response actually returned it, so we never advertise a model the
+  // key can't use.
   const withAuto = models.includes('openrouter/auto')
     ? models
-    : [...OPENROUTER_RECOMMENDED_MODELS, ...models];
+    : ['openrouter/auto', ...models];
   return preferKnownModels(withAuto, OPENROUTER_RECOMMENDED_MODELS, { appendUnknown: true });
 }
 

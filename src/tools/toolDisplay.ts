@@ -7,6 +7,9 @@ const TOOL_DISPLAY_NAMES: Record<string, string> = {
   ask_user: 'Ask User',
   confirm_finding: 'Confirmed Finding',
   load_skill: 'Skill',
+  // Browser MCP >= 2.x exposes one `browser` tool taking command lines.
+  mcp_browser_browser: 'Browser',
+  // Browser MCP 1.x per-action tools (kept for older pinned versions).
   mcp_browser_browser_navigate: 'Browser',
   mcp_browser_browser_click: 'Browser Click',
   web_fetch: 'Web Fetch',
@@ -33,6 +36,11 @@ function titleCase(s: string): string {
 // Returns null when the tool has no special handling or the field is
 // missing/empty — callers fall back to the raw JSON preview.
 export function primaryToolArg(name: string, args: Record<string, unknown>): string | null {
+  if (name === 'mcp_browser_browser') {
+    // Show the exact command lines so the permission prompt says what will run.
+    const commands = args.commands;
+    if (typeof commands === 'string' && commands.trim()) return commands.trim();
+  }
   if (name === 'mcp_browser_browser_navigate') {
     const url = args.url;
     if (typeof url === 'string' && url) return url;

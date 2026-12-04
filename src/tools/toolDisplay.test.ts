@@ -144,3 +144,19 @@ describe('formatToolResult', () => {
     expect(formatToolResult('ask_user', 'not json')).toBeNull();
   });
 });
+
+describe('Browser MCP 2.x single browser tool', () => {
+  it('labels the tool and shows its command lines bare', () => {
+    expect(displayToolName('mcp_browser_browser')).toBe('Browser');
+    expect(
+      primaryToolArg('mcp_browser_browser', {
+        commands: 'goto http://localhost:3000\nsnapshot -i\n',
+      }),
+    ).toBe('goto http://localhost:3000\nsnapshot -i');
+  });
+
+  it('falls back to JSON when commands is missing or blank', () => {
+    expect(primaryToolArg('mcp_browser_browser', {})).toBeNull();
+    expect(primaryToolArg('mcp_browser_browser', { commands: '   ' })).toBeNull();
+  });
+});

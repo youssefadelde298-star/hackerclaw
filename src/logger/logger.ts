@@ -113,6 +113,11 @@ function maybeRotate(): void {
   }
 }
 
+/** Path of the active log file, or '' if logging is disabled. */
+export function logFilePath(): string {
+  return currentTarget;
+}
+
 export function logger(): Logger {
   return current;
 }

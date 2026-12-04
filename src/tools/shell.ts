@@ -32,7 +32,17 @@ export function shellInvocation(
 ): { cmd: string; argv: string[] } {
   if (isWindows()) {
     const shell = process.env.PFLOW_WINDOWS_SHELL || 'powershell.exe';
-    return { cmd: shell, argv: ['-NoProfile', '-NonInteractive', '-Command', command] };
+    // PowerShell aliases `curl`/`wget` to Invoke-WebRequest, which does NOT
+    // accept curl's flags (-H, -o, -w, --data) and fails with cryptic
+    // parameter-binding errors. Remove those aliases first so `curl` resolves
+    // to the real curl.exe that ships with Windows 10+. Also drop the `cat`
+    // alias (Get-Content) which can't take piped stdin like Unix cat.
+    const deAlias =
+      'Remove-Item Alias:curl, Alias:wget, Alias:cat -Force -ErrorAction SilentlyContinue; ';
+    return {
+      cmd: shell,
+      argv: ['-NoProfile', '-NonInteractive', '-Command', deAlias + command],
+    };
   }
   return { cmd: unixShell, argv: ['-c', command] };
 }
