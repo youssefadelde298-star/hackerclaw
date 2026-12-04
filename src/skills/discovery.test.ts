@@ -9,7 +9,7 @@ describe('skillSearchDirs', () => {
     const dirs = skillSearchDirs(['/cfg/skills'], '/proj', '/home');
     expect(dirs).toEqual([
       resolve('/proj', 'skills'),
-      resolve('/proj', '.hackerclaw', 'skills'),
+      join('/proj', '.hackerclaw', 'skills'),
       join('/home', '.hackerclaw', 'builtin-skills'),
       join('/home', '.hackerclaw', 'skills'),
       resolve('/cfg/skills'),
@@ -18,7 +18,7 @@ describe('skillSearchDirs', () => {
 
   it('includes project-local, managed, and personal skill dirs', () => {
     const dirs = skillSearchDirs([], '/proj', '/home');
-    expect(dirs).toContain(resolve('/proj', '.hackerclaw', 'skills'));
+    expect(dirs).toContain(join('/proj', '.hackerclaw', 'skills'));
     expect(dirs).toContain(join('/home', '.hackerclaw', 'builtin-skills'));
     expect(dirs).toContain(join('/home', '.hackerclaw', 'skills'));
   });
@@ -28,3 +28,4 @@ describe('skillSearchDirs', () => {
     expect(dirs.slice(-2)).toEqual([resolve('/a'), resolve('/b')]);
   });
 });
+
