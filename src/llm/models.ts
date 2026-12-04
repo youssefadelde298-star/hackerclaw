@@ -150,9 +150,7 @@ function preferOpenRouterModels(models: string[]): string[] {
   // list is for ORDERING — a model surfaces to the top only if the account's
   // /models response actually returned it, so we never advertise a model the
   // key can't use.
-  const withAuto = models.includes('openrouter/auto')
-    ? models
-    : ['openrouter/auto', ...models];
+  const withAuto = models.includes('openrouter/auto') ? models : ['openrouter/auto', ...models];
   return preferKnownModels(withAuto, OPENROUTER_RECOMMENDED_MODELS, { appendUnknown: true });
 }
 
